@@ -153,12 +153,18 @@ flowchart TD
 ```text
 CoF-Ivoire-App/
 ├── assets/
+│   ├── co-ivoire5.jpeg
 │   └── plats/
 ├── components/
+│   └── OrderTracking.js
 ├── context/
 │   └── CartContext.js
 ├── data/
 │   └── menu.js
+├── docs/
+│   └── screenshots/
+│       ├── android/
+│       └── web/
 ├── lib/
 │   └── supabase.js
 ├── screens/
@@ -182,6 +188,7 @@ CoF-Ivoire-App/
 | components | Composants réutilisables |
 | context | Gestion globale du panier |
 | data | Données du menu |
+| docs | Documentation et captures Web et Android |
 | lib | Configuration Supabase |
 | screens | Écrans clients et administrateurs |
 | services | Communication avec la base de données |
