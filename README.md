@@ -1,0 +1,476 @@
+
+# 🇨🇮 CoF-Ivoire 🇫🇷
+
+## 📖 Présentation du projet
+
+CoF-Ivoire est une application mobile de restauration
+qui réunit les cultures culinaires ivoirienne et française.
+
+L'application propose une expérience moderne, intuitive
+et conviviale pour les clients et les administrateurs
+du restaurant.
+
+Les clients peuvent consulter le menu, commander des plats,
+réserver une table et suivre leurs commandes et réservations.
+
+Les administrateurs disposent d'un tableau de bord dédié
+pour gérer les commandes et les réservations en temps réel.
+
+## 🎯 Objectifs du projet
+
+- Valoriser les cultures culinaires ivoirienne et française.
+- Proposer une interface intuitive et accessible.
+- Simplifier les commandes en ligne.
+- Faciliter les réservations de tables.
+- Sécuriser les comptes et les données personnelles.
+- Améliorer la gestion du restaurant.
+- Développer une application multiplateforme.
+
+## 🛠️ Technologies utilisées
+
+| Technologie | Utilisation |
+|---|---|
+| React Native | Développement de l'application mobile |
+| Expo | Exécution sur Android, iOS et Web |
+| JavaScript | Langage de programmation |
+| React Navigation | Navigation entre les écrans |
+| Context API | Gestion du panier |
+| AsyncStorage | Conservation de la session sur mobile |
+| Supabase Auth | Authentification des utilisateurs |
+| PostgreSQL | Base de données |
+| Supabase RLS | Protection des données |
+| Supabase RPC | Exécution des fonctions SQL |
+| Supabase Realtime | Actualisation en temps réel |
+| Ionicons | Icônes de l'interface |
+| Expo Linear Gradient | Dégradés de couleurs |
+| Git et GitHub | Gestion des versions |
+| Visual Studio Code | Environnement de développement |
+
+## 🏗️ Architecture de l'application
+
+L'application repose sur une architecture organisée
+en plusieurs parties :
+
+- Interface utilisateur : React Native et Expo.
+- Navigation : React Navigation.
+- Gestion du panier : Context API.
+- Services : communication avec Supabase.
+- Base de données : PostgreSQL.
+- Sécurité : authentification, rôles, RLS et RPC.
+
+### Schéma d'architecture
+
+```mermaid
+flowchart TD
+    A[Application CoF-Ivoire] --> B[Espace client]
+    A --> C[Espace administrateur]
+
+    B --> D[React Navigation]
+    C --> D
+
+    D --> E[Écrans React Native]
+    E --> F[Context API - Panier]
+    E --> G[Services JavaScript]
+
+    G --> H[Supabase]
+
+    H --> I[Authentification]
+    H --> J[PostgreSQL]
+    H --> K[Realtime]
+    H --> L[RPC]
+
+    J --> M[Protection RLS]
+```
+## ✨ Fonctionnalités
+
+### 👤 Espace client
+
+#### Authentification
+- Création d'un compte.
+- Connexion et déconnexion.
+- Récupération du mot de passe.
+- Gestion de la session utilisateur.
+
+#### Menu du restaurant
+- Consultation des plats ivoiriens et français.
+- Affichage des photos, descriptions et prix.
+- Filtrage par catégorie.
+- Consultation des détails d'un plat.
+
+#### Panier et commandes
+- Ajout de produits au panier.
+- Modification des quantités.
+- Suppression des produits.
+- Calcul automatique du montant total.
+- Commande sur place, à emporter ou en livraison.
+- Consultation et suivi des commandes.
+
+#### Réservations
+- Réservation d'une table.
+- Sélection de la date et de l'heure.
+- Sélection du nombre de personnes.
+- Ajout de remarques.
+- Consultation des réservations personnelles.
+- Suivi du statut des réservations.
+
+### 👨‍💼 Espace administrateur
+
+#### Tableau de bord
+- Consultation des statistiques du restaurant.
+- Accès aux outils de gestion.
+
+#### Gestion des commandes
+- Consultation des commandes.
+- Affichage des détails.
+- Modification du statut des commandes.
+
+#### Gestion des réservations
+- Consultation de toutes les réservations.
+- Affichage des informations détaillées.
+- Filtrage par statut.
+- Confirmation des réservations.
+- Clôture des réservations.
+- Annulation des réservations.
+- Actualisation automatique avec Supabase Realtime.
+
+### 🔐 Sécurité
+
+- Authentification avec Supabase Auth.
+- Gestion des rôles client et administrateur.
+- Protection des données avec Row Level Security (RLS).
+- Fonctions RPC sécurisées pour les actions administratives.
+- Variables d'environnement exclues du dépôt Git.
+
+### ♿ Accessibilité
+
+- Interface visuelle et intuitive.
+- Navigation simplifiée.
+- Messages de confirmation et d'erreur.
+- Interface adaptée aux différentes tailles d'écran.
+
+## 📂 Structure du projet
+
+```text
+CoF-Ivoire-App/
+├── assets/
+│   └── plats/
+├── components/
+├── context/
+│   └── CartContext.js
+├── data/
+│   └── menu.js
+├── lib/
+│   └── supabase.js
+├── screens/
+├── services/
+│   ├── adminReservationService.js
+│   ├── adminService.js
+│   ├── orderService.js
+│   ├── productService.js
+│   └── reservationService.js
+├── .gitignore
+├── App.js
+├── package.json
+├── package-lock.json
+└── README.md
+```
+### Rôle des dossiers
+
+| Dossier | Description |
+|---|---|
+| assets | Logo et images des plats |
+| components | Composants réutilisables |
+| context | Gestion globale du panier |
+| data | Données du menu |
+| lib | Configuration Supabase |
+| screens | Écrans clients et administrateurs |
+| services | Communication avec la base de données |
+
+## 🗄️ Base de données Supabase
+
+CoF-Ivoire utilise Supabase comme service backend.
+
+Supabase permet de gérer :
+
+- L'authentification des utilisateurs.
+- Le stockage des données dans PostgreSQL.
+- Les commandes et les réservations.
+- Les rôles des utilisateurs.
+- La sécurité des données.
+- Les mises à jour en temps réel.
+
+## 🔐 Sécurité et gestion des accès
+
+### Authentification
+
+Supabase Auth permet de gérer :
+
+- L'inscription.
+- La connexion.
+- La déconnexion.
+- Les sessions utilisateurs.
+- La récupération du mot de passe.
+
+### Gestion des rôles
+
+L'application distingue deux rôles :
+
+| Rôle | Permissions |
+|---|---|
+| client | Accès à ses propres données |
+| admin | Gestion des commandes et réservations |
+
+Les rôles sont enregistrés dans la table `user_roles`.
+
+### Row Level Security (RLS)
+
+La sécurité RLS permet de contrôler l'accès aux données
+directement dans PostgreSQL.
+
+Pour les réservations :
+
+- Un client peut consulter ses propres réservations.
+- Un client ne peut pas consulter celles des autres clients.
+- Un administrateur peut consulter toutes les réservations.
+- Un client ne peut pas modifier les statuts via les RPC administratives.
+
+### Fonctions RPC
+
+Les fonctions RPC permettent d'exécuter des opérations
+contrôlées dans la base de données.
+
+Fonctions utilisées :
+
+| Fonction | Description |
+|---|---|
+| is_admin() | Vérifie le rôle administrateur |
+| admin_update_order_status() | Modifie le statut d'une commande |
+| admin_update_reservation_status() | Modifie le statut d'une réservation |
+
+Les fonctions administratives doivent vérifier les permissions
+avant toute modification.
+
+### Statuts des réservations
+
+| Statut | Signification |
+|---|---|
+| pending | En attente |
+| confirmed | Confirmée |
+| completed | Terminée |
+| cancelled | Annulée |
+
+```mermaid
+flowchart TD
+    A[En attente] --> B[Confirmée]
+    A --> D[Annulée]
+    B --> C[Terminée]
+    B --> D
+```
+
+Une réservation terminée ou annulée ne peut plus
+changer de statut via la fonction RPC administrative.
+
+### Supabase Realtime
+
+Supabase Realtime permet d'actualiser automatiquement
+la liste des réservations dans l'espace administrateur.
+
+Lorsqu'un client crée une réservation, celle-ci peut
+apparaître sans actualisation manuelle de la page.
+
+### Protection des informations sensibles
+
+- Le fichier `.env` est exclu du dépôt Git.
+- Les clés secrètes ne doivent jamais être intégrées au code.
+- Les permissions sont contrôlées côté serveur.
+- Les politiques RLS protègent les données personnelles.
+- Les actions administratives nécessitent un rôle autorisé.
+
+### Limites actuelles
+
+- La récupération du mot de passe reste à vérifier complètement.
+- Un audit complet de sécurité reste à réaliser.
+- Les tests sur iOS restent à effectuer.
+
+## 🚀 Installation et configuration
+
+### 1. Prérequis
+
+Avant de commencer, installer :
+
+- Node.js (version LTS compatible avec Expo)
+- npm
+- Git
+- Visual Studio Code
+- Expo Go sur Android ou iOS
+- Un compte Supabase
+
+### 2. Cloner le dépôt GitHub
+
+```bash
+git clone https://github.com/CarlaDub/CoF-Ivoire-App.git
+cd CoF-Ivoire-App
+```
+
+Si le dépôt est privé, un accès GitHub autorisé est nécessaire.
+
+### 3. Installer les dépendances
+
+```bash
+npm install
+```
+
+### 4. Configurer Supabase
+
+Créer un fichier `.env` à la racine du projet.
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=https://votre-projet.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=votre-cle-publique
+```
+
+Remplacer les valeurs par les informations du projet Supabase.
+
+Ne jamais publier le fichier `.env` sur GitHub.
+
+Ne jamais utiliser une clé `service_role` ou une clé
+secrète Supabase dans l'application mobile.
+
+### 5. Lancer l'application
+
+```bash
+npx expo start
+```
+
+Sous Windows PowerShell, si nécessaire :
+
+```powershell
+npx.cmd expo start
+```
+
+### 6. Lancer la version Web
+
+```bash
+npx expo start --web
+```
+
+Sous Windows PowerShell :
+
+```powershell
+npx.cmd expo start --web
+```
+
+### 7. Lancer la version Android
+
+- Installer Expo Go sur le téléphone.
+- Connecter le téléphone et l'ordinateur au même Wi-Fi.
+- Scanner le QR code affiché dans le terminal.
+- Attendre le chargement de l'application.
+
+### 8. Lancer la version iOS
+
+- Installer Expo Go sur l'iPhone.
+- Scanner le QR code avec l'appareil photo.
+- Ouvrir l'application dans Expo Go.
+
+La compatibilité iOS reste à tester.
+
+### Important
+
+Le fonctionnement complet de l'application nécessite
+une base Supabase configurée avec les tables,
+les politiques RLS et les fonctions RPC du projet.
+
+## 📸 Captures d'écran
+
+### 💻 Version Web
+
+#### Page d'accueil
+![Accueil](docs/screenshots/web/home.png)
+
+#### Inscription
+![Inscription](docs/screenshots/web/register.png)
+
+#### Connexion
+![Connexion](docs/screenshots/web/login.png)
+
+#### Menu du restaurant
+![Menu](docs/screenshots/web/menu.png)
+
+#### Détails d'un plat
+![Détails](docs/screenshots/web/item-details.png)
+
+#### Panier
+![Panier](docs/screenshots/web/cart.png)
+
+#### Commandes
+![Commandes](docs/screenshots/web/orders.png)
+
+#### Réservation
+![Réservation](docs/screenshots/web/reservation.png)
+
+#### Profil
+![Profil](docs/screenshots/web/profile.png)
+
+#### Tableau de bord administrateur
+![Tableau de bord](docs/screenshots/web/admin-dashboard.png)
+
+#### Gestion des commandes
+![Gestion des commandes](docs/screenshots/web/admin-orders.png)
+
+#### Gestion des réservations
+![Gestion des réservations](docs/screenshots/web/admin-reservations.png)
+
+### 📱 Version Android
+
+#### Page d'accueil
+![Accueil Android](docs/screenshots/android/home.png)
+
+#### Inscription
+![Inscription Android](docs/screenshots/android/register.png)
+
+#### Connexion
+![Connexion Android](docs/screenshots/android/login.png)
+
+#### Menu du restaurant
+![Menu Android](docs/screenshots/android/menu.png)
+
+#### Détails d'un plat
+![Détails Android](docs/screenshots/android/item-details.png)
+
+#### Panier
+![Panier Android](docs/screenshots/android/cart.png)
+
+#### Commandes
+![Commandes Android](docs/screenshots/android/orders.png)
+
+#### Réservation
+![Réservation Android](docs/screenshots/android/reservation.png)
+
+#### Profil
+![Profil Android](docs/screenshots/android/profile.png)
+
+#### Tableau de bord administrateur
+![Tableau de bord Android](docs/screenshots/android/admin-dashboard.png)
+
+#### Gestion des commandes
+![Gestion des commandes Android](docs/screenshots/android/admin-orders.png)
+
+#### Gestion des réservations
+![Gestion des réservations Android](docs/screenshots/android/admin-reservations.png)
+
+## 📱 Plateformes
+
+- Android
+- Web
+- iOS (à tester)
+
+## 🚧 État du projet
+
+Application en cours de développement.
+
+## 👩‍💻 Développeuse
+
+**Carla DUBREUIL**
+
+GitHub : https://github.com/CarlaDub
