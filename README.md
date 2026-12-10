@@ -218,6 +218,34 @@ Supabase Auth permet de gérer :
 - Les sessions utilisateurs.
 - La récupération du mot de passe.
 
+### Récupération du mot de passe
+
+- Envoi d'un e-mail avec Supabase Auth.
+- Ouverture de la page Nouveau mot de passe.
+- Confirmation du nouveau mot de passe.
+- Déconnexion puis connexion avec le nouveau mot de passe.
+
+| Plateforme | Résultat des tests en développement |
+|---|---|
+| Web | 9/9 réussis |
+| Android — Expo Go | 7/7 réussis |
+| Android — APK | À tester |
+| iOS | À tester |
+
+Redirections à autoriser dans Supabase :
+
+- Web : `http://localhost:8081`.
+- Expo Go : URL du tunnel Expo actuel, avec `/--/reset-password`.
+- APK : `cofivoire://reset-password` (à tester).
+
+Le tunnel est temporaire. Si son adresse change, actualiser `ForgotPasswordScreen.js`, les liens autorisés dans `App.js` et les Redirect URLs de Supabase. Pour lancer le tunnel sous Windows :
+
+```powershell
+npx.cmd expo start --tunnel ngrok
+```
+
+Les résultats sont ceux des tests de développement confirmés par la développeuse. Un audit de sécurité et les tests de production restent nécessaires.
+
 ### Gestion des rôles
 
 L'application distingue deux rôles :
@@ -295,7 +323,8 @@ apparaître sans actualisation manuelle de la page.
 
 ### Limites actuelles
 
-- La récupération du mot de passe reste à vérifier complètement.
+- La récupération du mot de passe a été testée sur Web et Android (Expo Go).
+- La récupération du mot de passe dans la future APK reste à tester.
 - Un audit complet de sécurité reste à réaliser.
 - Les tests sur iOS restent à effectuer.
 
@@ -333,7 +362,7 @@ Créer un fichier `.env` à la racine du projet.
 
 ```env
 EXPO_PUBLIC_SUPABASE_URL=https://votre-projet.supabase.co
-EXPO_PUBLIC_SUPABASE_ANON_KEY=votre-cle-publique
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=votre-cle-publique
 ```
 
 Remplacer les valeurs par les informations du projet Supabase.
@@ -392,79 +421,76 @@ les politiques RLS et les fonctions RPC du projet.
 
 ### 💻 Version Web
 
-#### Page d'accueil
-![Accueil](docs/screenshots/web/home.png)
+**Page d'accueil · Inscription**
 
-#### Inscription
-![Inscription](docs/screenshots/web/register.png)
+<p align="center">
+  <img src="docs/screenshots/web/home.png" alt="Page d'accueil" width="48%">
+  <img src="docs/screenshots/web/register.png" alt="Inscription" width="48%">
+</p>
 
-#### Connexion
-![Connexion](docs/screenshots/web/login.png)
+**Connexion · Menu du restaurant**
 
-#### Menu du restaurant
-![Menu](docs/screenshots/web/menu.png)
+<p align="center">
+  <img src="docs/screenshots/web/login.png" alt="Connexion" width="48%">
+  <img src="docs/screenshots/web/menu.png" alt="Menu du restaurant" width="48%">
+</p>
 
-#### Détails d'un plat
-![Détails](docs/screenshots/web/item-details.png)
+**Détails d'un plat · Panier**
 
-#### Panier
-![Panier](docs/screenshots/web/cart.png)
+<p align="center">
+  <img src="docs/screenshots/web/item-details.png" alt="Détails d'un plat" width="48%">
+  <img src="docs/screenshots/web/cart.png" alt="Panier" width="48%">
+</p>
 
-#### Commandes
-![Commandes](docs/screenshots/web/orders.png)
+**Commandes · Réservation**
 
-#### Réservation
-![Réservation](docs/screenshots/web/reservation.png)
+<p align="center">
+  <img src="docs/screenshots/web/orders.png" alt="Commandes" width="48%">
+  <img src="docs/screenshots/web/reservation.png" alt="Réservation" width="48%">
+</p>
 
-#### Profil
-![Profil](docs/screenshots/web/profile.png)
+**Profil · Tableau de bord administrateur**
 
-#### Tableau de bord administrateur
-![Tableau de bord](docs/screenshots/web/admin-dashboard.png)
+<p align="center">
+  <img src="docs/screenshots/web/profile.png" alt="Profil" width="48%">
+  <img src="docs/screenshots/web/admin-dashboard.png" alt="Tableau de bord administrateur" width="48%">
+</p>
 
-#### Gestion des commandes
-![Gestion des commandes](docs/screenshots/web/admin-orders.png)
+**Gestion des commandes · Gestion des réservations**
 
-#### Gestion des réservations
-![Gestion des réservations](docs/screenshots/web/admin-reservations.png)
+<p align="center">
+  <img src="docs/screenshots/web/admin-orders.png" alt="Gestion des commandes" width="48%">
+  <img src="docs/screenshots/web/admin-reservations.png" alt="Gestion des réservations" width="48%">
+</p>
 
 ### 📱 Version Android
 
-#### Page d'accueil
-![Accueil Android](docs/screenshots/android/home.png)
+**Page d'accueil · Inscription · Connexion · Menu du restaurant**
 
-#### Inscription
-![Inscription Android](docs/screenshots/android/register.png)
+<p align="center">
+  <img src="docs/screenshots/android/home.png" alt="Page d'accueil" width="23%">
+  <img src="docs/screenshots/android/register.png" alt="Inscription" width="23%">
+  <img src="docs/screenshots/android/login.png" alt="Connexion" width="23%">
+  <img src="docs/screenshots/android/menu.png" alt="Menu du restaurant" width="23%">
+</p>
 
-#### Connexion
-![Connexion Android](docs/screenshots/android/login.png)
+**Détails d'un plat · Panier · Commandes · Réservation**
 
-#### Menu du restaurant
-![Menu Android](docs/screenshots/android/menu.png)
+<p align="center">
+  <img src="docs/screenshots/android/item-details.png" alt="Détails d'un plat" width="23%">
+  <img src="docs/screenshots/android/cart.png" alt="Panier" width="23%">
+  <img src="docs/screenshots/android/orders.png" alt="Commandes" width="23%">
+  <img src="docs/screenshots/android/reservation.png" alt="Réservation" width="23%">
+</p>
 
-#### Détails d'un plat
-![Détails Android](docs/screenshots/android/item-details.png)
+**Profil · Tableau de bord administrateur · Gestion des commandes · Gestion des réservations**
 
-#### Panier
-![Panier Android](docs/screenshots/android/cart.png)
-
-#### Commandes
-![Commandes Android](docs/screenshots/android/orders.png)
-
-#### Réservation
-![Réservation Android](docs/screenshots/android/reservation.png)
-
-#### Profil
-![Profil Android](docs/screenshots/android/profile.png)
-
-#### Tableau de bord administrateur
-![Tableau de bord Android](docs/screenshots/android/admin-dashboard.png)
-
-#### Gestion des commandes
-![Gestion des commandes Android](docs/screenshots/android/admin-orders.png)
-
-#### Gestion des réservations
-![Gestion des réservations Android](docs/screenshots/android/admin-reservations.png)
+<p align="center">
+  <img src="docs/screenshots/android/profile.png" alt="Profil" width="23%">
+  <img src="docs/screenshots/android/admin-dashboard.png" alt="Tableau de bord administrateur" width="23%">
+  <img src="docs/screenshots/android/admin-orders.png" alt="Gestion des commandes" width="23%">
+  <img src="docs/screenshots/android/admin-reservations.png" alt="Gestion des réservations" width="23%">
+</p>
 
 ## 📱 Plateformes
 

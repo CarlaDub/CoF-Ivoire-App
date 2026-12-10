@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import {
   View,
@@ -7,10 +8,26 @@ import {
   Pressable,
   StyleSheet,
   ScrollView,
+  Platform,
 } from 'react-native';
+
+import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
+
+// URL selon la plateforme
+function getRedirectUrl() {
+  if (Platform.OS === 'web') {
+    return 'http://localhost:8081';
+  }
+
+  if (Constants.executionEnvironment === 'storeClient') {
+    return 'exps://sysaoaq-anonymous-8081.exp.direct/--/reset-password';
+  }
+
+  return 'cofivoire://reset-password';
+}
 
 export default function ForgotPasswordScreen({ navigation }) {
   const [mail, setMail] = useState('');
@@ -32,21 +49,37 @@ export default function ForgotPasswordScreen({ navigation }) {
     setLoading(true);
 
     try {
+      const redirectTo = getRedirectUrl();
+
       const { error } =
         await supabase.auth.resetPasswordForEmail(
           mail.trim(),
           {
-            redirectTo: 'http://localhost:8081',
+            redirectTo,
           }
         );
 
       if (error) {
-        console.error('Erreur Supabase :', error.message);
-        setMessage(error.message);
+        console.warn('Erreur Supabase :', error.message);
+
+        if (
+          error.status === 429 ||
+          error.message.toLowerCase().includes('rate limit')
+        ) {
+          setMessage(
+            'Trop de demandes. Veuillez patienter avant de réessayer.'
+          );
+        } else {
+          setMessage(
+            'Impossible d’envoyer le lien. Veuillez réessayer.'
+          );
+        }
+
         return;
       }
 
       setSuccess(true);
+
       setMessage(
         'Si un compte existe, vous recevrez un e-mail de réinitialisation.'
       );
@@ -96,8 +129,10 @@ export default function ForgotPasswordScreen({ navigation }) {
             accessibilityLabel="Adresse e-mail"
             keyboardType="email-address"
             autoCapitalize="none"
+            autoCorrect={false}
             value={mail}
             onChangeText={setMail}
+            editable={!loading}
           />
 
           <Pressable

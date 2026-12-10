@@ -1,5 +1,6 @@
 ﻿
 import { StatusBar } from 'expo-status-bar';
+import * as Linking from 'expo-linking';
 
 import {
   NavigationContainer,
@@ -17,7 +18,8 @@ import {
   Text,
   ActivityIndicator,
   StyleSheet,
-  Pressable
+  Pressable,
+  Platform
 } from 'react-native';
 
 // Écrans clients
@@ -39,7 +41,7 @@ import OrderDetailsScreen from './screens/OrderDetailsScreen';
 import ReservationSuccessScreen from './screens/ReservationSuccessScreen';
 import MyReservationsScreen from './screens/MyReservationsScreen';
 
-// Écran administrateur
+// Écrans administrateurs
 import AdminDashboardScreen from './screens/AdminDashboardScreen';
 import AdminOrdersScreen from './screens/AdminOrdersScreen';
 import AdminOrderDetailsScreen from './screens/AdminOrderDetailsScreen';
@@ -57,22 +59,58 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 const navigationRef = createNavigationContainerRef();
 
+const RECOVERY_KEY = 'cof_ivoire_recovery';
+
+function saveRecovery(userId) {
+  if (Platform.OS === 'web') {
+    sessionStorage.setItem(RECOVERY_KEY, userId);
+  }
+}
+
+function getRecovery() {
+  if (Platform.OS === 'web') {
+    return sessionStorage.getItem(RECOVERY_KEY);
+  }
+
+  return null;
+}
+
+function clearRecovery() {
+  if (Platform.OS === 'web') {
+    sessionStorage.removeItem(RECOVERY_KEY);
+  }
+}
+
 // Authentification
 function AuthStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+    >
       <Stack.Screen
         name="Register"
         component={RegisterScreen}
       />
+
       <Stack.Screen
         name="Login"
         component={LoginScreen}
       />
+
       <Stack.Screen
         name="ForgotPassword"
         component={ForgotPasswordScreen}
       />
+    </Stack.Navigator>
+  );
+}
+
+// Récupération du mot de passe
+function RecoveryStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+    >
       <Stack.Screen
         name="ResetPassword"
         component={ResetPasswordScreen}
@@ -84,11 +122,14 @@ function AuthStack() {
 // Menu
 function MenuStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+    >
       <Stack.Screen
         name="MenuList"
         component={MenuScreen}
       />
+
       <Stack.Screen
         name="ItemInfo"
         component={ItemInfoScreen}
@@ -100,11 +141,14 @@ function MenuStack() {
 // Commandes
 function OrdersStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+    >
       <Stack.Screen
         name="OrdersList"
         component={OrdersScreen}
       />
+
       <Stack.Screen
         name="OrderDetails"
         component={OrderDetailsScreen}
@@ -116,15 +160,19 @@ function OrdersStack() {
 // Panier
 function CartStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+    >
       <Stack.Screen
         name="CartList"
         component={CartScreen}
       />
+
       <Stack.Screen
         name="Checkout"
         component={CheckoutScreen}
       />
+
       <Stack.Screen
         name="OrderSuccess"
         component={OrderSuccessScreen}
@@ -136,15 +184,19 @@ function CartStack() {
 // Réservations
 function ReservationStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+    >
       <Stack.Screen
         name="ReservationForm"
         component={ReservationScreen}
       />
+
       <Stack.Screen
         name="ReservationSuccess"
         component={ReservationSuccessScreen}
       />
+
       <Stack.Screen
         name="MyReservations"
         component={MyReservationsScreen}
@@ -195,11 +247,14 @@ function AppTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
+
         tabBarActiveTintColor: '#185C36',
         tabBarInactiveTintColor: '#808080',
+
         tabBarStyle: {
           backgroundColor: '#FFFFFF'
         },
+
         tabBarIcon: ({ color, size }) => {
           const icons = {
             Accueil: 'home-outline',
@@ -244,6 +299,7 @@ function AppTabs() {
           tabBarBadge: totalItems > 0
             ? totalItems
             : undefined,
+
           tabBarBadgeStyle: {
             backgroundColor: '#185C36',
             color: '#FFFFFF'
@@ -284,32 +340,125 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [userId, setUserId] = useState(null);
 
-  const recoveryPending = useRef(false);
+  // Mode récupération du mot de passe
+  const [isRecovering, setIsRecovering] = useState(false);
+
   const recoveryMode = useRef(false);
-
-  const openResetPassword = () => {
-    if (
-      recoveryPending.current &&
-      navigationRef.isReady()
-    ) {
-      recoveryPending.current = false;
-
-      navigationRef.navigate('Inscription', {
-        screen: 'ResetPassword'
-      });
-    }
-  };
+  const loginAfterRecovery = useRef(false);
+  const processingRecovery = useRef(false);
 
   useEffect(() => {
     let active = true;
     let requestId = 0;
     let timer = null;
 
+    // Activer le mode récupération
+    function activateRecovery(session) {
+      if (!active || !session?.user?.id) {
+        return;
+      }
+
+      requestId++;
+
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+
+      saveRecovery(session.user.id);
+
+      recoveryMode.current = true;
+
+      setUserId(session.user.id);
+      setIsRecovering(true);
+      setIsAdmin(false);
+      setAuthError('');
+      setLoading(false);
+    }
+    // Traitement du lien de récupération Android
+    async function handleRecoveryLink(url) {
+
+      if (
+        Platform.OS === 'web' ||
+        !url ||
+        !active ||
+        processingRecovery.current
+      ) {
+        return;
+    }
+
+      const allowedLinks = [
+        'cofivoire://reset-password',
+        'exp://192.168.1.139:8081/--/reset-password',
+        'exps://sysaoaq-anonymous-8081.exp.direct/--/reset-password',
+      ];
+
+      const baseUrl = url.split(/[?#]/)[0];
+
+      if (!allowedLinks.includes(baseUrl)) {
+        return;
+      }
+
+      processingRecovery.current = true;
+
+      requestId++;
+
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+
+      setLoading(true);
+      setIsAdmin(false);
+      setAuthError('');
+
+      try {
+        const fragment = url.split('#')[1] || '';
+        const params = new URLSearchParams(fragment);
+
+        const accessToken = params.get('access_token');
+        const refreshToken = params.get('refresh_token');
+        const type = params.get('type');
+
+        if (
+          type !== 'recovery' ||
+          !accessToken ||
+          !refreshToken
+        ) {
+          throw new Error('Lien de récupération invalide.');
+        }
+
+        const { data, error } =
+          await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+
+        if (error || !data.session) {
+          throw new Error('Session de récupération invalide.');
+        }
+
+        activateRecovery(data.session);
+
+      } catch (error) {
+        if (active) {
+          setAuthError(
+            'Lien de récupération invalide ou expiré.'
+          );
+          setLoading(false);
+        }
+      } finally {
+        processingRecovery.current = false;
+      }
+    }
+
+    // Vérification du rôle utilisateur
     async function updateRole(session, currentRequest) {
       try {
         const admin = session
           ? await checkIsAdmin()
           : false;
+
         console.log('Droits administrateur :', admin);
 
         if (
@@ -326,20 +475,29 @@ export default function App() {
 
         if (
           active &&
-          currentRequest === requestId
+          currentRequest === requestId &&
+          !recoveryMode.current
         ) {
           setIsAdmin(false);
+
           setAuthError(
             'Impossible de vérifier vos droits.'
           );
+
           setLoading(false);
         }
       }
     }
 
+    // Surveillance de l'authentification Supabase
     const { data: { subscription } } =
       supabase.auth.onAuthStateChange((event, session) => {
         if (!active) return;
+
+        // Attendre la validation du lien Android
+        if (processingRecovery.current) {
+          return;
+        }
 
         console.log('Auth event :', event);
 
@@ -355,14 +513,24 @@ export default function App() {
 
         if (timer !== null) {
           clearTimeout(timer);
+          timer = null;
         }
 
         setUserId(session?.user?.id ?? null);
 
-        if (event === 'PASSWORD_RECOVERY' && session) {
+        // Récupération du mot de passe
+        if (
+          session &&
+          (
+            event === 'PASSWORD_RECOVERY' ||
+            getRecovery() === session.user.id
+          )
+        ) {
+          saveRecovery(session.user.id);
+
           recoveryMode.current = true;
-          recoveryPending.current = true;
 
+          setIsRecovering(true);
           setIsAdmin(false);
           setAuthError('');
           setLoading(false);
@@ -370,21 +538,31 @@ export default function App() {
           return;
         }
 
+        // Utilisateur déconnecté
         if (!session) {
-          recoveryMode.current = false;
-          recoveryPending.current = false;
+            if (recoveryMode.current || getRecovery()) {
+              loginAfterRecovery.current = true;
+            }
 
-          setIsAdmin(false);
-          setAuthError('');
-          setLoading(false);
+            clearRecovery();
 
-          return;
-        }
+            recoveryMode.current = false;
 
+            setIsRecovering(false);
+            setIsAdmin(false);
+            setAuthError('');
+            setLoading(false);
+
+            return;
+          }
+
+        // Ne pas changer de navigation pendant
+        // la récupération du mot de passe
         if (recoveryMode.current) {
           return;
         }
 
+        // Connexion normale
         setIsAdmin(false);
         setAuthError('');
         setLoading(true);
@@ -395,6 +573,30 @@ export default function App() {
         }, 0);
       });
 
+      // Écoute des liens Android
+      let linkingSubscription = null;
+
+      if (Platform.OS !== 'web') {
+        linkingSubscription = Linking.addEventListener(
+          'url',
+          ({ url }) => {
+            handleRecoveryLink(url);
+          }
+        );
+        
+        // Lien reçu lorsque l'application est fermée
+        Linking.getInitialURL()
+          .then((url) => {
+            if (active && url) {
+              handleRecoveryLink(url);
+            }
+          })
+          .catch(() => {
+            console.warn('Impossible de lire le lien initial.');
+          });
+      }
+
+    // Nettoyage
     return () => {
       active = false;
       requestId++;
@@ -404,15 +606,11 @@ export default function App() {
       }
 
       subscription.unsubscribe();
+      linkingSubscription?.remove();
     };
   }, []);
 
-  useEffect(() => {
-    if (!loading && !isAdmin && !authError) {
-      openResetPassword();
-    }
-  }, [loading, isAdmin, authError]);
-
+  // Déconnexion
   const logout = async () => {
     const { error } = await supabase.auth.signOut();
 
@@ -421,6 +619,7 @@ export default function App() {
     }
   };
 
+  // Écran de chargement
   if (loading) {
     return (
       <View style={styles.center}>
@@ -436,6 +635,7 @@ export default function App() {
     );
   }
 
+  // Écran d'erreur
   if (authError) {
     return (
       <View style={styles.center}>
@@ -446,6 +646,7 @@ export default function App() {
         <Pressable
           style={styles.button}
           onPress={logout}
+          accessibilityRole="button"
         >
           <Text style={styles.buttonText}>
             Se déconnecter
@@ -455,16 +656,38 @@ export default function App() {
     );
   }
 
+  // Navigation principale
   return (
     <CartProvider key={userId ?? 'visitor'}>
       <NavigationContainer
-        key={isAdmin ? 'admin' : 'client'}
+        key={
+          isRecovering
+            ? 'recovery'
+            : isAdmin
+              ? 'admin'
+              : 'client'
+        }
         ref={navigationRef}
-        onReady={openResetPassword}
+        onReady={() => {
+          if (
+            loginAfterRecovery.current &&
+            !isRecovering &&
+            !isAdmin &&
+            navigationRef.isReady()
+          ) {
+            loginAfterRecovery.current = false;
+
+            navigationRef.navigate('Inscription', {
+              screen: 'Login'
+            });
+          }
+        }}
       >
         <StatusBar style="dark" />
 
-        {isAdmin ? (
+        {isRecovering ? (
+          <RecoveryStack />
+        ) : isAdmin ? (
           <AdminStack />
         ) : (
           <AppTabs />
@@ -473,7 +696,7 @@ export default function App() {
     </CartProvider>
   );
 }
-
+// Styles
 const styles = StyleSheet.create({
   center: {
     flex: 1,
@@ -482,23 +705,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     padding: 20
   },
+
   loadingText: {
     fontSize: 16,
     color: '#185C36',
     marginTop: 15,
     textAlign: 'center'
   },
+
   error: {
     color: '#B71C1C',
     fontSize: 16,
     textAlign: 'center',
     marginBottom: 20
   },
+
   button: {
     backgroundColor: '#185C36',
     padding: 15,
     borderRadius: 10
   },
+
   buttonText: {
     color: '#FFFFFF',
     fontWeight: 'bold'

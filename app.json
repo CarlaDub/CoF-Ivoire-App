@@ -3,6 +3,7 @@
     "name": "CoF-Ivoire-App",
     "slug": "CoF-Ivoire-App",
     "version": "1.0.0",
+    "scheme": "cofivoire",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
