@@ -92,6 +92,8 @@ export default function LoginScreen({ navigation }) {
               placeholder="Mot de passe"
               accessibilityLabel="Mot de passe"
               secureTextEntry={!visible}
+              autoCapitalize="none"
+              autoCorrect={false}
               value={password}
               onChangeText={setPassword}
             />

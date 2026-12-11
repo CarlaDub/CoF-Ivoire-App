@@ -41,6 +41,10 @@ pour gérer les commandes et les réservations en temps réel.
 | Supabase RLS | Protection des données |
 | Supabase RPC | Exécution des fonctions SQL |
 | Supabase Realtime | Actualisation en temps réel |
+| Supabase Storage | Stockage privé des photos de profil |
+| Expo Image Picker | Sélection des photos |
+| Expo File System | Lecture des fichiers sur mobile |
+| NetInfo | Détection de la connexion Internet |
 | Ionicons | Icônes de l'interface |
 | Expo Linear Gradient | Dégradés de couleurs |
 | Git et GitHub | Gestion des versions |
@@ -90,6 +94,29 @@ flowchart TD
 - Connexion et déconnexion.
 - Récupération du mot de passe.
 - Gestion de la session utilisateur.
+
+#### Gestion du profil utilisateur
+- Création automatique du profil avec Supabase.
+- Consultation des informations personnelles.
+- Modification du nom, prénom et pseudo.
+- Ajout et modification du numéro de téléphone.
+- Affichage de l'adresse e-mail.
+- Validation des champs obligatoires.
+
+#### Photo de profil
+- Ajout, remplacement et suppression de la photo.
+- Stockage privé avec Supabase Storage.
+- Formats acceptés : JPEG, PNG et WebP.
+- Taille maximale : 5 Mo.
+- Affichage avec une URL signée temporaire.
+- Renouvellement automatique de l'URL signée.
+
+#### Modification du mot de passe
+- Vérification du mot de passe actuel.
+- Nouveau mot de passe de 8 caractères minimum.
+- Confirmation du nouveau mot de passe.
+- Affichage ou masquage du mot de passe.
+- Messages de confirmation et d'erreur.
 
 #### Menu du restaurant
 - Consultation des plats ivoiriens et français.
@@ -168,11 +195,17 @@ CoF-Ivoire-App/
 ├── lib/
 │   └── supabase.js
 ├── screens/
+│   ├── ChangePasswordScreen.js
+│   ├── LoginScreen.js
+│   └── ProfileScreen.js
 ├── services/
 │   ├── adminReservationService.js
 │   ├── adminService.js
+│   ├── avatarService.js
 │   ├── orderService.js
+│   ├── passwordService.js
 │   ├── productService.js
+│   ├── profileService.js
 │   └── reservationService.js
 ├── .gitignore
 ├── App.js
@@ -205,6 +238,35 @@ Supabase permet de gérer :
 - Les rôles des utilisateurs.
 - La sécurité des données.
 - Les mises à jour en temps réel.
+
+### Gestion des profils utilisateurs
+
+La table `profiles` permet de stocker les informations
+personnelles des utilisateurs.
+
+| Colonne | Type | Description |
+|---|---|---|
+| id | UUID | Identifiant utilisateur |
+| full_name | TEXT | Nom complet |
+| nom | TEXT | Nom de famille |
+| prenom | TEXT | Prénom |
+| pseudo | TEXT | Pseudonyme |
+| phone | TEXT | Numéro de téléphone |
+| avatar_url | TEXT | Chemin de la photo |
+| created_at | TIMESTAMPTZ | Date de création |
+| updated_at | TIMESTAMPTZ | Date de modification |
+
+Un trigger Supabase crée automatiquement un profil
+lors de l'inscription d'un nouvel utilisateur.
+
+### Stockage des photos
+
+- Bucket privé : `avatars`.
+- Taille maximale : 5 Mo.
+- Formats : JPEG, PNG et WebP.
+- Dossier individuel pour chaque utilisateur.
+- Accès aux photos avec des URL signées temporaires.
+- Protection des fichiers avec les politiques RLS.
 
 ## 🔐 Sécurité et gestion des accès
 
@@ -313,6 +375,30 @@ la liste des réservations dans l'espace administrateur.
 Lorsqu'un client crée une réservation, celle-ci peut
 apparaître sans actualisation manuelle de la page.
 
+### Protection des profils utilisateurs
+
+- Chaque utilisateur peut consulter son propre profil.
+- Chaque utilisateur peut modifier ses informations.
+- Les politiques RLS empêchent l'accès aux profils des autres utilisateurs.
+- Les photos sont stockées dans un bucket privé.
+- Chaque utilisateur possède son propre dossier de stockage.
+- Les URL signées permettent un accès temporaire aux photos.
+
+### Sécurité du mot de passe
+
+- Vérification du mot de passe actuel avec Supabase Auth.
+- Nouveau mot de passe de 8 caractères minimum dans le formulaire de modification.
+- Confirmation du nouveau mot de passe.
+- Aucun mot de passe enregistré dans les logs de diagnostic.
+
+### Gestion des erreurs réseau
+
+- Détection de la connexion Internet avec NetInfo.
+- Gestion des erreurs de vérification des droits.
+- Bouton « Réessayer » en cas d'erreur.
+- Nouvelle tentative de vérification des droits au retour d'Internet.
+- Renouvellement automatique des URL signées des photos.
+
 ### Protection des informations sensibles
 
 - Le fichier `.env` est exclu du dépôt Git.
@@ -327,6 +413,40 @@ apparaître sans actualisation manuelle de la page.
 - La récupération du mot de passe dans la future APK reste à tester.
 - Un audit complet de sécurité reste à réaliser.
 - Les tests sur iOS restent à effectuer.
+
+## 🧪 Tests de gestion du profil
+
+| Fonctionnalité | Web | Android |
+|---|---|---|
+| Consultation du profil | ✅ | ✅ |
+| Modification des informations | ✅ | ✅ |
+| Validation des champs obligatoires | ✅ | ✅ |
+| Ajout d'une photo | ✅ | ✅ |
+| Remplacement d'une photo | ✅ | ✅ |
+| Suppression d'une photo | ✅ | ✅ |
+| Modification du mot de passe | À retester | ✅ |
+| Connexion avec le nouveau mot de passe | ✅ | ✅ |
+| Reconnexion réseau normale | À tester | ✅ |
+| Bouton Réessayer après une erreur simulée | ✅ | À tester |
+
+### Tests de sécurité
+
+- Lecture du profil personnel : réussie.
+- Modification du profil d'un autre utilisateur : bloquée.
+- Lecture de la photo d'un autre utilisateur : bloquée.
+- Ajout dans le dossier d'un autre utilisateur : bloqué.
+- Modification de la photo d'un autre utilisateur : bloquée.
+- Suppression de la photo d'un autre utilisateur : bloquée.
+
+### Tests restants
+
+- Compatibilité iOS.
+- Version Android APK.
+- Récupération automatique après une panne réseau.
+- Audit complet de sécurité.
+
+Les résultats correspondent aux tests réalisés
+dans l'environnement de développement.
 
 ## 🚀 Installation et configuration
 
@@ -463,6 +583,14 @@ les politiques RLS et les fonctions RPC du projet.
   <img src="docs/screenshots/web/admin-reservations.png" alt="Gestion des réservations" width="48%">
 </p>
 
+**Modification du profil · Modification du mot de passe**
+
+<p align="center">
+  <img src="docs/screenshots/web/profile2.png" alt="Profil" width="48%">
+  <img src="docs/screenshots/web/profile-edit.png" alt="Modification du profil" width="48%">
+  <img src="docs/screenshots/web/change-password.png" alt="Modification du mot de passe" width="48%">
+</p>
+
 ### 📱 Version Android
 
 **Page d'accueil · Inscription · Connexion · Menu du restaurant**
@@ -490,6 +618,14 @@ les politiques RLS et les fonctions RPC du projet.
   <img src="docs/screenshots/android/admin-dashboard.png" alt="Tableau de bord administrateur" width="23%">
   <img src="docs/screenshots/android/admin-orders.png" alt="Gestion des commandes" width="23%">
   <img src="docs/screenshots/android/admin-reservations.png" alt="Gestion des réservations" width="23%">
+</p>
+
+**Modification du profil · Modification du mot de passe**
+
+<p align="center">
+  <img src="docs/screenshots/android/profile2.png" alt="Profil" width="23%">
+  <img src="docs/screenshots/android/profile-edit.png" alt="Modification du profil" width="23%">
+  <img src="docs/screenshots/android/change-password.png" alt="Modification du mot de passe" width="23%">
 </p>
 
 ## 📱 Plateformes

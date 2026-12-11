@@ -1,4 +1,4 @@
-﻿
+
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 
@@ -40,6 +40,7 @@ import OrdersScreen from './screens/OrdersScreen';
 import OrderDetailsScreen from './screens/OrderDetailsScreen';
 import ReservationSuccessScreen from './screens/ReservationSuccessScreen';
 import MyReservationsScreen from './screens/MyReservationsScreen';
+import ChangePasswordScreen from './screens/ChangePasswordScreen';
 
 // Écrans administrateurs
 import AdminDashboardScreen from './screens/AdminDashboardScreen';
@@ -48,12 +49,15 @@ import AdminOrderDetailsScreen from './screens/AdminOrderDetailsScreen';
 import AdminReservationsScreen from './screens/AdminReservationsScreen';
 import AdminReservationDetailsScreen from './screens/AdminReservationDetailsScreen';
 
+
 // Services
 import { supabase } from './lib/supabase';
 import { checkIsAdmin } from './services/adminService';
 
 // Panier
 import { CartProvider, useCart } from './context/CartContext';
+
+import NetInfo from '@react-native-community/netinfo';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -239,6 +243,25 @@ function AdminStack() {
   );
 }
 
+// Navigation du profil utilisateur
+function ProfileStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+    >
+      <Stack.Screen
+        name="ProfileHome"
+        component={ProfileScreen}
+      />
+
+      <Stack.Screen
+        name="ChangePassword"
+        component={ChangePasswordScreen}
+      />
+    </Stack.Navigator>
+  );
+}
+
 // Navigation client
 function AppTabs() {
   const { totalItems } = useCart();
@@ -322,13 +345,15 @@ function AppTabs() {
         component={MapScreen}
       />
 
+
       <Tab.Screen
         name="Profile"
-        component={ProfileScreen}
+        component={ProfileStack}
         options={{
           title: 'Mon compte'
         }}
       />
+
     </Tab.Navigator>
   );
 }
@@ -347,16 +372,23 @@ export default function App() {
   const loginAfterRecovery = useRef(false);
   const processingRecovery = useRef(false);
 
+  const retryRoleRef = useRef(null);
+
   useEffect(() => {
     let active = true;
     let requestId = 0;
     let timer = null;
+    let currentSession = null;
+    let roleCheckFailed = false;
 
     // Activer le mode récupération
     function activateRecovery(session) {
       if (!active || !session?.user?.id) {
         return;
       }
+
+      currentSession = session;
+      roleCheckFailed = false;
 
       requestId++;
 
@@ -452,6 +484,7 @@ export default function App() {
       }
     }
 
+
     // Vérification du rôle utilisateur
     async function updateRole(session, currentRequest) {
       try {
@@ -466,6 +499,8 @@ export default function App() {
           currentRequest === requestId &&
           !recoveryMode.current
         ) {
+          roleCheckFailed = false;
+
           setIsAdmin(admin);
           setAuthError('');
           setLoading(false);
@@ -478,6 +513,8 @@ export default function App() {
           currentRequest === requestId &&
           !recoveryMode.current
         ) {
+          roleCheckFailed = true;
+
           setIsAdmin(false);
 
           setAuthError(
@@ -488,6 +525,34 @@ export default function App() {
         }
       }
     }
+
+    // Relancer la vérification des droits
+    retryRoleRef.current = () => {
+      if (
+        !active ||
+        !currentSession ||
+        recoveryMode.current ||
+        processingRecovery.current
+      ) {
+        return;
+      }
+
+      roleCheckFailed = false;
+
+      const currentRequest = ++requestId;
+
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+
+      setIsAdmin(false);
+      setAuthError('');
+      setLoading(true);
+
+      updateRole(currentSession, currentRequest);
+    };
+
 
     // Surveillance de l'authentification Supabase
     const { data: { subscription } } =
@@ -501,6 +566,8 @@ export default function App() {
 
         console.log('Auth event :', event);
 
+        currentSession = session;
+
         if (event === 'TOKEN_REFRESHED') {
           return;
         }
@@ -508,6 +575,8 @@ export default function App() {
         if (event === 'USER_UPDATED') {
           return;
         }
+
+        roleCheckFailed = false;
 
         const currentRequest = ++requestId;
 
@@ -573,6 +642,31 @@ export default function App() {
         }, 0);
       });
 
+      // Reconnexion automatique Web
+      const handleOnline = () => {
+        if (active && roleCheckFailed) {
+          retryRoleRef.current?.();
+        }
+      };
+
+      if (Platform.OS === 'web') {
+        window.addEventListener('online', handleOnline);
+      }
+
+      // Reconnexion automatique Android
+      const unsubscribeNetInfo = Platform.OS !== 'web'
+        ? NetInfo.addEventListener((state) => {
+            if (
+              active &&
+              roleCheckFailed &&
+              state.isConnected === true &&
+              state.isInternetReachable === true
+            ) {
+              retryRoleRef.current?.();
+            }
+          })
+        : null;
+
       // Écoute des liens Android
       let linkingSubscription = null;
 
@@ -583,7 +677,7 @@ export default function App() {
             handleRecoveryLink(url);
           }
         );
-        
+
         // Lien reçu lorsque l'application est fermée
         Linking.getInitialURL()
           .then((url) => {
@@ -595,19 +689,29 @@ export default function App() {
             console.warn('Impossible de lire le lien initial.');
           });
       }
+          // Nettoyage
+          return () => {
+            active = false;
+            requestId++;
 
-    // Nettoyage
-    return () => {
-      active = false;
-      requestId++;
+            retryRoleRef.current = null;
 
-      if (timer !== null) {
-        clearTimeout(timer);
-      }
+            if (timer !== null) {
+              clearTimeout(timer);
+            }
 
-      subscription.unsubscribe();
-      linkingSubscription?.remove();
-    };
+            subscription.unsubscribe();
+            linkingSubscription?.remove();
+
+            if (Platform.OS === 'web') {
+              window.removeEventListener('online', handleOnline);
+            }
+
+            if (unsubscribeNetInfo) {
+              unsubscribeNetInfo();
+            }
+          };
+
   }, []);
 
   // Déconnexion
@@ -642,6 +746,19 @@ export default function App() {
         <Text style={styles.error}>
           {authError}
         </Text>
+
+        {authError === 'Impossible de vérifier vos droits.' && (
+          <Pressable
+            style={[styles.button, { marginBottom: 15 }]}
+            onPress={() => retryRoleRef.current?.()}
+            accessibilityRole="button"
+            accessibilityLabel="Réessayer la vérification des droits"
+          >
+            <Text style={styles.buttonText}>
+              Réessayer
+            </Text>
+          </Pressable>
+        )}
 
         <Pressable
           style={styles.button}
